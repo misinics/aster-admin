@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2023": true
+  },
+  "plugins": ["vue", "typescript"],
+  "rules": {
+    "eslint/prefer-const": "warn",
+    "typescript/no-unused-vars": "error",
+    "typescript/no-empty-function": "error",
+    "typescript/prefer-ts-expect-error": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-inferrable-types": "off",
+    "typescript/no-namespace": "off",
+    "typescript/no-explicit-any": "off",
+    "typescript/no-non-null-assertion": "off"
+  },
+  "ignorePatterns": [
+    "*.sh",
+    "node_modules",
+    "*.md",
+    "*.woff",
+    "*.ttf",
+    ".vscode",
+    ".idea",
+    "dist",
+    "public",
+    "docs",
+    ".local",
+    "bin",
+    "stats.html"
+  ]
+}

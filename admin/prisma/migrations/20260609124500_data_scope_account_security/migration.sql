@@ -1,0 +1,21 @@
+CREATE TYPE "DataScope" AS ENUM ('ALL', 'DEPT_AND_CHILDREN', 'DEPT', 'SELF', 'CUSTOM');
+
+ALTER TABLE "User" ADD COLUMN "lastLoginFailedAt" TIMESTAMP(3);
+ALTER TABLE "User" ADD COLUMN "loginFailedCount" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "User" ADD COLUMN "lockedUntil" TIMESTAMP(3);
+
+ALTER TABLE "Role" ADD COLUMN "dataScope" "DataScope" NOT NULL DEFAULT 'SELF';
+
+CREATE TABLE "RoleDept" (
+    "id" TEXT NOT NULL,
+    "roleId" TEXT NOT NULL,
+    "deptId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "RoleDept_pkey" PRIMARY KEY ("id")
+);
+
+CREATE UNIQUE INDEX "RoleDept_roleId_deptId_key" ON "RoleDept"("roleId", "deptId");
+
+ALTER TABLE "RoleDept" ADD CONSTRAINT "RoleDept_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "Role"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "RoleDept" ADD CONSTRAINT "RoleDept_deptId_fkey" FOREIGN KEY ("deptId") REFERENCES "Dept"("id") ON DELETE CASCADE ON UPDATE CASCADE;

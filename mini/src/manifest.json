@@ -1,0 +1,23 @@
+{
+  "name": "Aster Admin",
+  "appid": "__UNI__ASTER_ADMIN_MINI",
+  "description": "Aster Admin 微信小程序端",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": true
+    },
+    "optimization": {
+      "subPackages": true
+    }
+  },
+  "uniStatistics": {
+    "enable": false
+  },
+  "vueVersion": "3"
+}

@@ -1,0 +1,408 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum MiniAppUserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum MenuType {
+  DIRECTORY
+  MENU
+  BUTTON
+  LINK
+}
+
+enum LogType {
+  LOGIN
+  OPERATION
+  SYSTEM
+}
+
+enum NoticeStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum MessageStatus {
+  UNREAD
+  READ
+}
+
+enum StorageDriver {
+  LOCAL
+  S3
+}
+
+enum JobStatus {
+  WAITING
+  ACTIVE
+  COMPLETED
+  FAILED
+  DELAYED
+}
+
+enum DataScope {
+  ALL
+  DEPT_AND_CHILDREN
+  DEPT
+  SELF
+  CUSTOM
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  UNKNOWN
+}
+
+enum DeptType {
+  REGION
+  DEPARTMENT
+}
+
+model User {
+  id             String    @id @default(uuid())
+  username       String    @unique
+  nickname       String
+  email          String?   @unique
+  phone          String    @unique
+  passwordHash   String
+  avatar         String?
+  status         UserStatus @default(ACTIVE)
+  deptId         String?
+  personnelNo    String     @unique
+  idCard          String?
+  gender          Gender     @default(UNKNOWN)
+  remark          String?
+  lastLoginAt    DateTime?
+  lastLoginFailedAt DateTime?
+  loginFailedCount Int       @default(0)
+  lockedUntil    DateTime?
+  passwordResetAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  dept           Dept?     @relation(fields: [deptId], references: [id])
+  userRoles      UserRole[]
+  messages       UserMessage[]
+  logs           Log[]
+  files          FileObject[]
+  refreshTokens  RefreshToken[]
+}
+
+model RefreshToken {
+  id            String    @id @default(uuid())
+  tokenHash     String    @unique
+  userId        String
+  ip            String?
+  userAgent     String?
+  loginAt       DateTime  @default(now())
+  lastUsedAt    DateTime?
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  revokedReason String?
+  createdAt     DateTime  @default(now())
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+}
+
+model MiniAppUser {
+  id             String            @id @default(uuid())
+  openId         String            @unique
+  unionId        String?           @unique
+  nickname       String?
+  avatar         String?
+  phone          String?           @unique
+  status         MiniAppUserStatus @default(ACTIVE)
+  lastLoginAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  deletedAt      DateTime?
+
+  refreshTokens  MiniAppRefreshToken[]
+}
+
+model MiniAppRefreshToken {
+  id            String      @id @default(uuid())
+  tokenHash     String      @unique
+  miniAppUserId String
+  ip            String?
+  userAgent     String?
+  loginAt       DateTime    @default(now())
+  lastUsedAt    DateTime?
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  revokedReason String?
+  createdAt     DateTime    @default(now())
+
+  miniAppUser   MiniAppUser @relation(fields: [miniAppUserId], references: [id], onDelete: Cascade)
+
+  @@index([miniAppUserId, revokedAt, expiresAt])
+}
+
+model Role {
+  id          String    @id @default(uuid())
+  code        String    @unique
+  name        String
+  description String?
+  sort        Int       @default(0)
+  isSystem    Boolean   @default(false)
+  dataScope   DataScope @default(SELF)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  userRoles   UserRole[]
+  roleMenus   RoleMenu[]
+  roleDepts   RoleDept[]
+}
+
+model UserRole {
+  id        String   @id @default(uuid())
+  userId    String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+}
+
+model Menu {
+  id          String   @id @default(uuid())
+  parentId    String?
+  type        MenuType
+  title       String
+  name        String?
+  path        String?
+  component   String?
+  permission  String?
+  icon        String?
+  sort        Int      @default(0)
+  hidden      Boolean  @default(false)
+  external    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  parent      Menu?    @relation("MenuTree", fields: [parentId], references: [id])
+  children    Menu[]   @relation("MenuTree")
+  roleMenus   RoleMenu[]
+}
+
+model RoleMenu {
+  id        String   @id @default(uuid())
+  roleId    String
+  menuId    String
+  createdAt DateTime @default(now())
+
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  menu      Menu     @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, menuId])
+}
+
+model RoleDept {
+  id        String   @id @default(uuid())
+  roleId    String
+  deptId    String
+  createdAt DateTime @default(now())
+
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  dept      Dept     @relation(fields: [deptId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, deptId])
+}
+
+model Dept {
+  id        String   @id @default(uuid())
+  parentId  String?
+  name      String
+  type      DeptType @default(DEPARTMENT)
+  sort      Int      @default(0)
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  parent    Dept?    @relation("DeptTree", fields: [parentId], references: [id])
+  children  Dept[]   @relation("DeptTree")
+  users     User[]
+  roleDepts RoleDept[]
+}
+
+model Dict {
+  id          String     @id @default(uuid())
+  code        String     @unique
+  name        String
+  description String?
+  enabled     Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+
+  items       DictItem[]
+}
+
+model DictItem {
+  id        String   @id @default(uuid())
+  dictId    String
+  label     String
+  value     String
+  color     String?
+  sort      Int      @default(0)
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  dict      Dict     @relation(fields: [dictId], references: [id], onDelete: Cascade)
+
+  @@unique([dictId, value])
+}
+
+model SystemConfig {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  value       Json
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Log {
+  id          String   @id @default(uuid())
+  type        LogType
+  module      String?
+  action      String?
+  method      String?
+  path        String?
+  ip          String?
+  userAgent   String?
+  statusCode  Int?
+  durationMs  Int?
+  message     String?
+  request     Json?
+  response    Json?
+  userId      String?
+  traceId     String?
+  createdAt   DateTime @default(now())
+
+  user        User?    @relation(fields: [userId], references: [id])
+}
+
+model Storage {
+  id        String        @id @default(uuid())
+  name      String
+  driver    StorageDriver
+  config    Json
+  isDefault Boolean       @default(false)
+  enabled   Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
+
+  files     FileObject[]
+}
+
+model FileObject {
+  id          String   @id @default(uuid())
+  storageId   String
+  ownerId     String?
+  name        String
+  path        String
+  mimeType    String
+  size        BigInt
+  checksum    String?
+  publicUrl   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  storage     Storage  @relation(fields: [storageId], references: [id])
+  owner       User?    @relation(fields: [ownerId], references: [id])
+}
+
+model Notice {
+  id        String       @id @default(uuid())
+  title     String
+  content   String
+  status    NoticeStatus @default(DRAFT)
+  pinned    Boolean      @default(false)
+  publishAt DateTime?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  deletedAt DateTime?
+
+  messages  Message[]
+}
+
+model Message {
+  id        String        @id @default(uuid())
+  noticeId  String?
+  title     String
+  content   String
+  createdAt DateTime      @default(now())
+  deletedAt DateTime?
+
+  notice    Notice?       @relation(fields: [noticeId], references: [id])
+  users     UserMessage[]
+}
+
+model UserMessage {
+  id        String        @id @default(uuid())
+  userId    String
+  messageId String
+  status    MessageStatus @default(UNREAD)
+  readAt     DateTime?
+  createdAt DateTime      @default(now())
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   Message       @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, messageId])
+}
+
+model ClientApp {
+  id          String    @id @default(uuid())
+  name        String
+  accessKey   String    @unique
+  secretHash  String
+  description String?
+  enabled     Boolean   @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model JobRecord {
+  id          String    @id @default(uuid())
+  queue       String
+  name        String
+  bullJobId   String?
+  payload     Json
+  status      JobStatus @default(WAITING)
+  attempts    Int       @default(0)
+  lastError    String?
+  runAt       DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
